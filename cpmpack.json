@@ -44,7 +44,7 @@
     {
       "if": "CHANNEL_BUILD_TEST",
       "name": "Catch2",
-      "version": "3.14.0",
+      "version": "3.16.1",
       "github_repository": "catchorg/Catch2"
     }
   ]
