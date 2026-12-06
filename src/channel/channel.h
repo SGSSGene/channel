@@ -131,8 +131,8 @@ class channel {
     using value_t = _value_t;
     type<value_t> stack;
 
-    std::atomic_size_t number_of_sender_receiver;
-    size_t number_of_blocking_recv;
+    std::atomic_size_t number_of_sender_receiver{};
+    size_t number_of_blocking_recv{};
 
     std::mutex mutex;
     std::condition_variable cv_on_msg;
