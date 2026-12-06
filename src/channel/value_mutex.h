@@ -65,6 +65,9 @@ public:
     auto operator->() const& {
         return **this;
     }
+    // a lock on a temporary would outlive the mutex and the value
+    void operator*() const&& = delete;
+    void operator->() const&& = delete;
 };
 
 }
