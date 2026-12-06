@@ -7,7 +7,6 @@
 
 #include <cassert>
 #include <condition_variable>
-#include <stdexcept>
 #include <mutex>
 #include <optional>
 #include <utility>
@@ -160,7 +159,6 @@ class channel {
             stack.pop_front();
             return top;
         }
-        throw std::runtime_error{"implementation error"};
     }
 public:
     channel() = default;
