@@ -41,9 +41,15 @@ class value_mutex {
     T value;
 public:
     template <typename ...Args>
-    value_mutex(Args&&... args)
+        requires requires (Args&&... args) { T{std::forward<Args>(args)...}; }
+    explicit(sizeof...(Args) > 0) value_mutex(Args&&... args)
         : value{std::forward<Args>(args)...}
     {}
+
+    value_mutex(value_mutex const&) = delete;
+    value_mutex(value_mutex&&) = delete;
+    auto operator=(value_mutex const&) -> value_mutex& = delete;
+    auto operator=(value_mutex&&) -> value_mutex& = delete;
 
     auto operator*() & {
         return lock<T, false>{std::unique_lock{mutex}, &value};
