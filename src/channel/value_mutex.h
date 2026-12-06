@@ -2,6 +2,7 @@
 // SPDX-License-Identifier: BSD-3-Clause
 #pragma once
 
+#include <concepts>
 #include <mutex>
 #include <shared_mutex>
 #include <utility>
@@ -41,9 +42,9 @@ class value_mutex {
     T value;
 public:
     template <typename ...Args>
-        requires requires (Args&&... args) { T{std::forward<Args>(args)...}; }
+        requires std::constructible_from<T, Args...>
     explicit(sizeof...(Args) > 0) value_mutex(Args&&... args)
-        : value{std::forward<Args>(args)...}
+        : value(std::forward<Args>(args)...)
     {}
 
     value_mutex(value_mutex const&) = delete;
