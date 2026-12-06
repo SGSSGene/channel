@@ -10,6 +10,7 @@
 #include <stdexcept>
 #include <mutex>
 #include <optional>
+#include <utility>
 #include <deque>
 #include <vector>
 
@@ -151,11 +152,11 @@ class channel {
     auto pop() {
         assert(stack.size());
         if constexpr (std::same_as<type<_value_t>, std::vector<_value_t>>) {
-            auto top = stack.back();
+            auto top = std::move(stack.back());
             stack.pop_back();
             return top;
         } else {
-            auto top = stack.front();
+            auto top = std::move(stack.front());
             stack.pop_front();
             return top;
         }
