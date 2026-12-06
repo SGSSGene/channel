@@ -40,9 +40,10 @@ public:
         if (channel) {
             auto _ = std::lock_guard{channel->mutex};
             channel->number_of_sender_receiver -= 1;
-            channel->number_of_sender_receiver.notify_all();
             if (channel->number_of_sender_receiver > 0) {
                 channel->cv_on_msg.notify_one();
+            } else {
+                channel->cv_on_close.notify_all();
             }
             channel = nullptr;
         }
@@ -135,6 +136,7 @@ class channel {
 
     std::mutex mutex;
     std::condition_variable cv_on_msg;
+    std::condition_variable cv_on_close;
 
     [[nodiscard]]
     auto empty() const {
@@ -173,11 +175,10 @@ public:
 
     // waits until all sender_receiver are destroyed
     void join() {
-        auto v = number_of_sender_receiver.load();
-        while (v != 0) {
-            number_of_sender_receiver.wait(v);
-            v = number_of_sender_receiver.load();
-        }
+        // Waiting under `mutex` guarantees that the last `close()` has
+        // released the mutex and no longer touches this channel.
+        auto g = std::unique_lock{mutex};
+        cv_on_close.wait(g, [this] { return number_of_sender_receiver == 0; });
     }
 };
 
