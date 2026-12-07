@@ -117,7 +117,9 @@ TEST_CASE("Tests value_mutex", "[value_mutex]") {
         }
         SECTION("test lock - 2") {
             auto [g, v] = *myint;
-            v = 0;
+            *v = 5;
+            g.unlock();
+            CHECK(**myint == 5);
         }
         SECTION("test const lock") {
             auto l = *std::as_const(myint);
