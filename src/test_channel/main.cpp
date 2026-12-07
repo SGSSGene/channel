@@ -258,10 +258,18 @@ TEST_CASE("Tests channel close and join", "[channel]") {
         auto ch = channel::channel<int>{};
         auto sr = ch.make_sender_receiver();
         auto result = std::optional<int>{-1};
+        auto started = std::atomic_bool{false};
+        auto returned = std::atomic_bool{false};
         auto t = std::thread{[&]() {
             auto sr2 = ch.make_sender_receiver();
+            started = true;
             result = sr2.recv(); // blocks while `sr` is open
+            returned = true;
         }};
+        // let the thread register and block in recv() before closing `sr`
+        while (!started) std::this_thread::yield();
+        std::this_thread::sleep_for(std::chrono::milliseconds{10});
+        CHECK(!returned); // recv() must not return while `sr` is open
         sr.close();
         t.join();
         CHECK(result == std::nullopt);
