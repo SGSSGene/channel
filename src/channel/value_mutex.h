@@ -2,6 +2,7 @@
 // SPDX-License-Identifier: BSD-3-Clause
 #pragma once
 
+#include <cassert>
 #include <concepts>
 #include <mutex>
 #include <shared_mutex>
@@ -23,18 +24,23 @@ class value_mutex {
         T2*  value;
 
         auto operator*() -> T2& {
+            assert(value && "access after unlock()");
             return *value;
         }
         auto operator*() const -> T2 const& {
+            assert(value && "access after unlock()");
             return *value;
         }
         auto operator->() -> T2* {
+            assert(value && "access after unlock()");
             return value;
         }
         auto operator->() const -> T2 const* {
+            assert(value && "access after unlock()");
             return value;
         }
         void unlock() {
+            value = nullptr;
             lock_.unlock();
         }
     };
