@@ -47,16 +47,16 @@ Provides utility functions for threaded work loads.
     ```
     Example 3:
     ```
-    // Every threads needs its own sender_receiver
+    // Every thread needs its own sender_receiver
     auto sender_receiver = ch.make_sender_receiver();
     ```
     Example 4:
     ```
         sender_receiver.send("message"); // sends a message
-        // blocks until a message is arrived, or no message is available and all
+        // blocks until a message has arrived, or no message is available and all
         // sender/receivers are waiting to receive a message
         auto msg = sender_receiver.recv(); // -> std::optional<std::string>
 
-        // if message is available, returns other wise std::nullopt
+        // returns a message if one is available, otherwise std::nullopt
         auto msg2 = sender_receiver.try_recv(); // -> std::optional<std::string>
     ```

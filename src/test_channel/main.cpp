@@ -23,7 +23,7 @@ TEST_CASE("Tests channel with vector", "[channel][vector]") {
 
         // function that should be executed by every thread
         auto threadFunc = [&]() {
-            // a sender/receiver object, every threads needs to have its own
+            // a sender/receiver object, every thread needs to have its own
             auto sender_receiver = queue.make_sender_receiver();
             sender_receiver.loop_or_idle([&](auto value) {
                 if (auto iter = value.find('1'); iter != std::string::npos) {
@@ -32,7 +32,7 @@ TEST_CASE("Tests channel with vector", "[channel][vector]") {
             }, [&]() {
                 // some pseudo work
                 auto id = *sid;
-                if (*id >= 1000) { // nothing left todo
+                if (*id >= 1000) { // nothing left to do
                     return false;
                 }
                 *id += 1;
@@ -82,7 +82,7 @@ TEST_CASE("Tests channel with deque", "[channel][deque]") {
             }, [&]() {
                 // some pseudo work
                 auto id = *sid;
-                if (*id >= 1000) { // nothing left todo
+                if (*id >= 1000) { // nothing left to do
                     return false;
                 }
                 *id += 1;

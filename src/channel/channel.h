@@ -65,9 +65,9 @@ public:
     }
 
     // waits blocking for new message
-    // if all sender_receiver are blocking, than one sender_receiver will return from `recv()`
+    // if all sender_receivers are blocking, then one sender_receiver returns from `recv()`
     // returns a value if available, otherwise blocks, returns immediately if all
-    //   sender_receiver are in a blocking call.
+    //   sender_receivers are in a blocking call.
     [[nodiscard]]
     auto recv() -> std::optional<value_t> {
         assert(channel);
@@ -96,9 +96,9 @@ public:
     }
 
     // waits blocking for a new message
-    // if all sender_receiver are blocking, execute idle function, until idle function returns false
+    // if all sender_receivers are blocking, execute idle function, until idle function returns false
     // returns a value if available, otherwise blocks, returns immediately if all
-    //  sender_receiver are in blocking call and no idle work left
+    //  sender_receivers are in blocking call and no idle work left
     template <typename CB>
     [[nodiscard]]
     auto recv_or_idle(CB&& idle) {
@@ -119,7 +119,7 @@ public:
             // function that receives data, and executes the idle callback
             // if nothing is available.
             auto value = recv_or_idle(idle_cb);
-            // If no value available,
+            // no value available: stop
             if (!value) break;
             work_cb(std::move(*value));
         }
@@ -179,7 +179,7 @@ public:
         return sender_receiver{this};
     }
 
-    // waits until all sender_receiver are destroyed
+    // waits until all sender_receivers are destroyed
     // must not be called (also implicitly via ~channel()) while the calling
     // thread still owns a sender_receiver of this channel: that deadlocks.
     void join() {
