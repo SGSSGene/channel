@@ -23,6 +23,23 @@ class value_mutex {
         Lock lock_;
         T2*  value;
 
+        lock(Lock l, T2* v)
+            : lock_{std::move(l)}
+            , value{v}
+        {}
+        // a moved-from lock gives no access, like one after unlock()
+        lock(lock&& o) noexcept
+            : lock_{std::move(o.lock_)}
+            , value{std::exchange(o.value, nullptr)}
+        {}
+        // move-and-swap: `o` takes over the old lock and releases it
+        auto operator=(lock _o) noexcept -> lock& {
+            auto tmp = lock{_o};
+            std::swap(lock_, tmp.lock_);
+            std::swap(value, tmp.value);
+            return *this;
+        }
+
         auto operator*() -> T2& {
             assert(value && "access after unlock()");
             return *value;
