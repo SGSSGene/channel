@@ -6,6 +6,15 @@
 # Channel
 
 Provides utility functions for threaded work loads.
+Header-only, requires C++20.
+
+## Usage
+With [CPM](https://github.com/cpm-cmake/CPM.cmake):
+```cmake
+CPMAddPackage("gh:SGSSGene/channel@0.3.0")
+target_link_libraries(your_target PRIVATE channel::channel)
+```
+Then `#include <channel/channel.h>` (which also provides `value_mutex` and `workers`).
 
 ## API
 - `channel::value_mutex<T>` value with mutex
@@ -60,3 +69,46 @@ Provides utility functions for threaded work loads.
         // returns a message if one is available, otherwise std::nullopt
         auto msg2 = sender_receiver.try_recv(); // -> std::optional<std::string>
     ```
+    Example 5:
+    ```
+        // processes messages until no work is left; if no message is available,
+        // the idle callback is called to produce more work. Once it returns false
+        // and all sender_receivers are waiting, loop_or_idle returns.
+        sender_receiver.loop_or_idle([&](std::string msg) {
+            // work on msg, may call sender_receiver.send(...)
+        }, [&]() -> bool {
+            // produce new work via sender_receiver.send(...)
+            return /*more work left?*/ false;
+        });
+
+        // single step of the loop above: -> std::optional<std::string>
+        auto msg3 = sender_receiver.recv_or_idle([&]() -> bool { return false; });
+    ```
+    Example 6:
+    ```
+        sender_receiver.close(); // unregisters early (the destructor also does this)
+        ch.join();               // waits until all sender_receivers are closed/destroyed
+    ```
+
+    When does `recv()` return `std::nullopt`? Only when no message is queued and
+    all *currently existing* sender_receivers are waiting in `recv()`. The last one
+    to wait gets `std::nullopt`; once it closes, the next one wakes up and also
+    gets `std::nullopt`, until all have finished.
+    Notes:
+    - a sender_receiver that is created later is not waited for, and `join()`
+      returns immediately if none exists (yet);
+    - `join()` (also called by the destructor of `channel`) deadlocks if the
+      calling thread still owns a sender_receiver of that channel.
+
+- `channel::workers` a group of threads
+
+    ```
+    // runs the callback on 8 threads; join() or the destructor waits for them
+    auto w = channel::workers{8, [&]() {
+        auto sender_receiver = ch.make_sender_receiver();
+        sender_receiver.loop_or_idle(/*work*/..., /*idle*/...);
+    }};
+    w.join();
+    ```
+    With 0 threads, the callback runs once on the calling thread, inside the
+    constructor.
