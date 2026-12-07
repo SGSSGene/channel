@@ -7,8 +7,10 @@
 #include <deque>
 #include <memory>
 #include <optional>
+#include <stdexcept>
 #include <string>
 #include <thread>
+#include <type_traits>
 #include <vector>
 
 TEST_CASE("Tests channel with vector", "[channel][vector]") {
@@ -199,6 +201,21 @@ TEST_CASE("Tests workers", "[workers]") {
         workers.join();
         CHECK(x.load() == 5);
     }
+
+    SECTION("move and return") {
+        static_assert(!std::is_copy_constructible_v<channel::workers>);
+        static_assert(std::is_move_constructible_v<channel::workers>);
+        std::atomic_int x{};
+        auto make = [&]() {
+            auto w = channel::workers{2, [&](){ ++x; }};
+            return w;
+        };
+        auto w1 = make();
+        auto w2 = std::move(w1);
+        w2 = channel::workers{3, [&](){ ++x; }}; // joins the previous two
+        w2.join();
+        CHECK(x.load() == 5);
+    }
 }
 
 TEST_CASE("Tests channel ordering", "[channel]") {
@@ -286,6 +303,15 @@ TEST_CASE("Tests channel close and join", "[channel]") {
         ch.join();
         CHECK(done.load());
         t.join();
+    }
+    SECTION("calls after close()") {
+        auto ch = channel::channel<int>{};
+        auto sr = ch.make_sender_receiver();
+        sr.close();
+        CHECK(sr.recv() == std::nullopt);
+        CHECK(sr.try_recv() == std::nullopt);
+        CHECK_THROWS_AS(sr.send(1), std::logic_error);
+        sr.close(); // closing twice is a no-op
     }
 }
 
