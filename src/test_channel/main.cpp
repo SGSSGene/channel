@@ -122,6 +122,8 @@ TEST_CASE("Tests value_mutex", "[value_mutex]") {
             auto l = *myint;
             *l = 7;
             l.unlock();
+            CHECK(l.value == nullptr); // no access after unlock()
+            CHECK(!l.lock_.owns_lock());
             CHECK(**myint == 7);
         }
         SECTION("test lock - 2") {
