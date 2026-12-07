@@ -42,6 +42,10 @@ Then `#include <channel/channel.h>` (which also provides `value_mutex` and `work
         int x = *v;
     }
     ```
+    Note: `v` is a plain pointer. It is only safe while `g` holds the mutex:
+    don't use `v` after `g.unlock()` or after `g` was moved from.
+    Without structured bindings, `auto l = *id;` gives a lock object that
+    loses access to the value after `l.unlock()` or a move.
 - `channel::channel`/`channel::sender_receiver` a channel for processing messages
 
     Example 1
