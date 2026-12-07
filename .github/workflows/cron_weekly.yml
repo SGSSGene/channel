@@ -14,7 +14,6 @@ permissions:
   issues: write
 
 env:
-  NANOBENCH_SUPPRESS_WARNINGS: 1
   TZ: Europe/Berlin
 
 concurrency:
@@ -38,4 +37,4 @@ jobs:
           compiler: ${{ matrix.compiler }}
           threads: 2
           cmake_flags: ${{ matrix.cmake_flags }}
-          GITHUB_TOKEN: ${{ secrets.GITHUB_TOKEN }}
+          github_token: ${{ secrets.GITHUB_TOKEN }}
