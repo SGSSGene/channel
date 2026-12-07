@@ -10,6 +10,9 @@ namespace channel {
 struct workers {
     std::vector<std::jthread> workers_;
 
+    // starts `threadCt` threads, each running `cb()`.
+    // If `threadCt == 0`, `cb()` runs once synchronously on the calling
+    // thread, inside this constructor (useful to run single-threaded).
     template <typename CB>
     workers(std::size_t threadCt, CB&& cb) {
         if (threadCt == 0) {
