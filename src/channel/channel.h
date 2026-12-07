@@ -22,14 +22,17 @@ class sender_receiver {
     using value_t = typename channel_t::value_t;
     channel_t* channel{};
 
-public:
-    sender_receiver(channel_t* c)
+    // only created via channel_t::make_sender_receiver()
+    friend channel_t;
+    explicit sender_receiver(channel_t* c)
         : channel{c}
     {
         assert(channel);
         auto _ = std::lock_guard{channel->mutex};
         channel->number_of_sender_receiver += 1;
     }
+
+public:
     sender_receiver(sender_receiver const&) = delete;
     sender_receiver(sender_receiver&&) = delete;
     ~sender_receiver() {
