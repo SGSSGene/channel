@@ -8,6 +8,7 @@
 #include <atomic>
 #include <cassert>
 #include <concepts>
+#include <cstddef>
 #include <condition_variable>
 #include <mutex>
 #include <optional>
@@ -134,7 +135,7 @@ class channel {
     type<value_t> stack;
 
     std::atomic_size_t number_of_sender_receiver{};
-    size_t number_of_blocking_recv{};
+    std::size_t number_of_blocking_recv{};
 
     std::mutex mutex;
     std::condition_variable cv_on_msg;
