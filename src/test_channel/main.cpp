@@ -128,6 +128,8 @@ TEST_CASE("Tests value_mutex", "[value_mutex]") {
         }
         SECTION("move lock") {
             auto other = channel::value_mutex<int>{3};
+            // always lock `other` before `myint`, to keep a consistent lock order
+            auto l3 = *other;
             auto l1 = *myint;
             auto l2 = std::move(l1); // move construction
             CHECK(l1.value == nullptr); // moved-from lock gives no access
@@ -135,7 +137,6 @@ TEST_CASE("Tests value_mutex", "[value_mutex]") {
             CHECK(l2.lock_.owns_lock());
             *l2 = 4;
 
-            auto l3 = *other;
             l2 = std::move(l3); // move assignment: releases myint's mutex
             CHECK(l3.value == nullptr);
             CHECK(!l3.lock_.owns_lock());
