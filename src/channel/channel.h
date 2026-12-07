@@ -12,6 +12,7 @@
 #include <condition_variable>
 #include <mutex>
 #include <optional>
+#include <stdexcept>
 #include <utility>
 #include <deque>
 #include <vector>
@@ -57,7 +58,7 @@ public:
 
     // send value to channel
     void send(value_t value) {
-        assert(channel);
+        if (!channel) throw std::logic_error{"channel::sender_receiver::send() after close()"};
         {
             auto _ = std::lock_guard{channel->mutex};
             channel->insert(std::move(value));
@@ -73,7 +74,7 @@ public:
     //   sender_receivers are in a blocking call.
     [[nodiscard]]
     auto recv() -> std::optional<value_t> {
-        assert(channel);
+        if (!channel) return std::nullopt;
         auto g = std::unique_lock{channel->mutex};
         while (channel->empty()) {
             if (channel->number_of_blocking_recv+1
@@ -92,7 +93,7 @@ public:
     // returns a value if available, otherwise std::nullopt
     [[nodiscard]]
     auto try_recv() -> std::optional<value_t> {
-        assert(channel);
+        if (!channel) return std::nullopt;
         auto g = std::unique_lock{channel->mutex};
         if (channel->empty()) return std::nullopt;
         return channel->pop();
