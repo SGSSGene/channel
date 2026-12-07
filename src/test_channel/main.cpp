@@ -126,6 +126,22 @@ TEST_CASE("Tests value_mutex", "[value_mutex]") {
             CHECK(!l.lock_.owns_lock());
             CHECK(**myint == 7);
         }
+        SECTION("move lock") {
+            auto other = channel::value_mutex<int>{3};
+            auto l1 = *myint;
+            auto l2 = std::move(l1); // move construction
+            CHECK(l1.value == nullptr); // moved-from lock gives no access
+            CHECK(!l1.lock_.owns_lock());
+            CHECK(l2.lock_.owns_lock());
+            *l2 = 4;
+
+            auto l3 = *other;
+            l2 = std::move(l3); // move assignment: releases myint's mutex
+            CHECK(l3.value == nullptr);
+            CHECK(!l3.lock_.owns_lock());
+            CHECK(*l2 == 3);
+            CHECK(**myint == 4); // would deadlock if myint were still locked
+        }
         SECTION("test lock - 2") {
             auto [g, v] = *myint;
             *v = 5;

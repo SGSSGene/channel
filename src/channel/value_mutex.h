@@ -32,9 +32,8 @@ class value_mutex {
             : lock_{std::move(o.lock_)}
             , value{std::exchange(o.value, nullptr)}
         {}
-        // move-and-swap: `o` takes over the old lock and releases it
-        auto operator=(lock _o) noexcept -> lock& {
-            auto tmp = lock{_o};
+        auto operator=(lock&& o) noexcept -> lock& {
+            auto tmp = lock{std::move(o)};
             std::swap(lock_, tmp.lock_);
             std::swap(value, tmp.value);
             return *this;
