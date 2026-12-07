@@ -176,6 +176,8 @@ public:
     }
 
     // waits until all sender_receiver are destroyed
+    // must not be called (also implicitly via ~channel()) while the calling
+    // thread still owns a sender_receiver of this channel: that deadlocks.
     void join() {
         // Waiting under `mutex` guarantees that the last `close()` has
         // released the mutex and no longer touches this channel.
