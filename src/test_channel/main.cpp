@@ -2,6 +2,11 @@
 // SPDX-License-Identifier: CC0-1.0
 #include <catch2/catch_all.hpp>
 #include <channel/channel.h>
+#include <atomic>
+#include <chrono>
+#include <deque>
+#include <memory>
+#include <optional>
 #include <string>
 #include <thread>
 #include <vector>
@@ -194,4 +199,106 @@ TEST_CASE("Tests workers", "[workers]") {
         workers.join();
         CHECK(x.load() == 5);
     }
+}
+
+TEST_CASE("Tests channel ordering", "[channel]") {
+    SECTION("std::vector is LIFO") {
+        auto ch = channel::channel<int>{};
+        auto sr = ch.make_sender_receiver();
+        sr.send(1); sr.send(2); sr.send(3);
+        CHECK(sr.try_recv() == 3);
+        CHECK(sr.try_recv() == 2);
+        CHECK(sr.try_recv() == 1);
+    }
+    SECTION("std::deque is FIFO") {
+        auto ch = channel::channel<int, std::deque>{};
+        auto sr = ch.make_sender_receiver();
+        sr.send(1); sr.send(2); sr.send(3);
+        CHECK(sr.try_recv() == 1);
+        CHECK(sr.try_recv() == 2);
+        CHECK(sr.try_recv() == 3);
+    }
+}
+
+TEST_CASE("Tests channel single thread", "[channel]") {
+    SECTION("try_recv on empty channel") {
+        auto ch = channel::channel<int>{};
+        auto sr = ch.make_sender_receiver();
+        CHECK(sr.try_recv() == std::nullopt);
+    }
+    SECTION("recv returns value, then nullopt when sole receiver") {
+        auto ch = channel::channel<int>{};
+        auto sr = ch.make_sender_receiver();
+        sr.send(42);
+        CHECK(sr.recv() == 42);
+        CHECK(sr.recv() == std::nullopt);
+    }
+    SECTION("default-initialized channel") {
+        channel::channel<int> ch;
+        auto sr = ch.make_sender_receiver();
+        CHECK(sr.recv() == std::nullopt);
+    }
+    SECTION("move-only type") {
+        auto ch = channel::channel<std::unique_ptr<int>>{};
+        auto sr = ch.make_sender_receiver();
+        sr.send(std::make_unique<int>(7));
+        auto v = sr.recv();
+        REQUIRE(v.has_value());
+        REQUIRE(*v != nullptr);
+        CHECK(**v == 7);
+    }
+}
+
+TEST_CASE("Tests channel close and join", "[channel]") {
+    SECTION("join without sender_receiver returns") {
+        auto ch = channel::channel<int>{};
+        ch.join();
+    }
+    SECTION("close wakes up a blocked recv") {
+        auto ch = channel::channel<int>{};
+        auto sr = ch.make_sender_receiver();
+        auto result = std::optional<int>{-1};
+        auto t = std::thread{[&]() {
+            auto sr2 = ch.make_sender_receiver();
+            result = sr2.recv(); // blocks while `sr` is open
+        }};
+        sr.close();
+        t.join();
+        CHECK(result == std::nullopt);
+    }
+    SECTION("join waits for all sender_receivers") {
+        auto ch = channel::channel<int>{};
+        auto sr = ch.make_sender_receiver();
+        auto done = std::atomic_bool{false};
+        auto t = std::thread{[&]() {
+            std::this_thread::sleep_for(std::chrono::milliseconds{10});
+            done = true;
+            sr.close();
+        }};
+        ch.join();
+        CHECK(done.load());
+        t.join();
+    }
+}
+
+TEST_CASE("Tests workers with channel", "[workers][channel]") {
+    auto ch = channel::channel<int>{};
+    auto sum = std::atomic_int{0};
+    auto next = channel::value_mutex<int>{0};
+    {
+        auto w = channel::workers{4, [&]() {
+            auto sr = ch.make_sender_receiver();
+            sr.loop_or_idle([&](int v) {
+                sum += v;
+            }, [&]() {
+                auto n = *next;
+                if (*n >= 100) return false;
+                auto v = ++*n;
+                n.unlock();
+                sr.send(v);
+                return true;
+            });
+        }};
+    }
+    CHECK(sum == 5050);
 }
