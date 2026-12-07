@@ -55,8 +55,12 @@ public:
     // send value to channel
     void send(value_t value) {
         assert(channel);
-        auto _ = std::lock_guard{channel->mutex};
-        channel->insert(std::move(value));
+        {
+            auto _ = std::lock_guard{channel->mutex};
+            channel->insert(std::move(value));
+        }
+        // Notify after unlocking, so the woken thread does not block on the
+        // mutex at once. Safe: this sender_receiver keeps the channel alive.
         channel->cv_on_msg.notify_one();
     }
 
