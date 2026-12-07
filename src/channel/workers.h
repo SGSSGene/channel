@@ -23,6 +23,11 @@ public:
             workers_.emplace_back(cb);
         }
     }
+    workers(workers const&) = delete;
+    workers(workers&&) = default;
+    auto operator=(workers const&) -> workers& = delete;
+    auto operator=(workers&&) -> workers& = default;
+
     ~workers() {
         join();
     }
