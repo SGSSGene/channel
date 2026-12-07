@@ -113,7 +113,9 @@ TEST_CASE("Tests value_mutex", "[value_mutex]") {
 
         SECTION("test lock - 1") {
             auto l = *myint;
-            *l = 0;
+            *l = 7;
+            l.unlock();
+            CHECK(**myint == 7);
         }
         SECTION("test lock - 2") {
             auto [g, v] = *myint;
@@ -123,12 +125,12 @@ TEST_CASE("Tests value_mutex", "[value_mutex]") {
         }
         SECTION("test const lock") {
             auto l = *std::as_const(myint);
-            int x = *l; // read only
+            CHECK(*l == 0); // read only
 
             // check writing doesn't compile
             []<typename T=channel::value_mutex<int>>() {
                 static_assert(!requires(T const& l) {
-                    { *l = 0 };
+                    { **l = 0 };
                 });
             }();
         }
@@ -138,10 +140,11 @@ TEST_CASE("Tests value_mutex", "[value_mutex]") {
         auto mypair = channel::value_mutex<std::pair<int, int>>{};
 
         SECTION("test lock") {
-            mypair->first = 0;
+            mypair->first = 3;
+            CHECK(std::as_const(mypair)->first == 3);
         }
         SECTION("test const lock") {
-            int x = std::as_const(mypair)->first;
+            CHECK(std::as_const(mypair)->first == 0);
 
             // check writing doesn't compile
             []<typename T=channel::value_mutex<std::pair<int, int>>>() {
@@ -158,6 +161,8 @@ TEST_CASE("Tests value_mutex", "[value_mutex]") {
         auto myint = channel::value_mutex<int, /*.shared=*/true>{};
         auto l1 = *std::as_const(myint);
         auto l2 = *std::as_const(myint);
+        CHECK(*l1 == 0);
+        CHECK(*l2 == 0);
     }
 }
 
