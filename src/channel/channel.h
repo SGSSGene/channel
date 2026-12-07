@@ -98,10 +98,11 @@ public:
         return channel->pop();
     }
 
-    // waits blocking for a new message
-    // if all sender_receivers are blocking, execute idle function, until idle function returns false
-    // returns a value if available, otherwise blocks, returns immediately if all
-    //  sender_receivers are in blocking call and no idle work left
+    // returns a message if one is available; while none is, calls `idle()`
+    // (e.g. to produce new messages), regardless of what other
+    // sender_receivers are doing. Once `idle()` returns false, behaves like
+    // `recv()`: blocks until a message arrives, or returns std::nullopt when
+    // all sender_receivers are waiting.
     template <typename CB>
     [[nodiscard]]
     auto recv_or_idle(CB&& idle) {
