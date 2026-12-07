@@ -97,7 +97,7 @@ public:
     //  sender_receiver are in blocking call and no idle work left
     template <typename CB>
     [[nodiscard]]
-    auto recv_or_idle(CB idle) {
+    auto recv_or_idle(CB&& idle) {
         do {
             if (auto value = try_recv()) {
                 return value;
