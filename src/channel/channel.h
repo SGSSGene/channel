@@ -5,7 +5,6 @@
 #include "value_mutex.h"
 #include "workers.h"
 
-#include <atomic>
 #include <cassert>
 #include <concepts>
 #include <cstddef>
@@ -142,7 +141,7 @@ class channel {
     using value_t = _value_t;
     type<value_t> stack;
 
-    std::atomic_size_t number_of_sender_receiver{};
+    std::size_t number_of_sender_receiver{};
     std::size_t number_of_blocking_recv{};
 
     std::mutex mutex;
