@@ -37,7 +37,7 @@ Provides utility functions for threaded work loads.
 
     Example 1
     ```
-    // creates a channel FILA (First in Last out)(stack)
+    // creates a channel LIFO (Last in First out)(stack)
     auto ch = channel::channel<std::string>{};
     ```
     Example 2:
