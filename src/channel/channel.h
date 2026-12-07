@@ -113,15 +113,15 @@ public:
     // loops over the work,
     // if no work is available it will loop over idle_cb.
     // if idle_cb returns false, the loop will abort if also no work is available
-    template <typename work_cb, typename idle_cb>
-    void loop_or_idle(work_cb&& _work_cb, idle_cb&& _idle_cb) {
+    template <typename WorkCB, typename IdleCB>
+    void loop_or_idle(WorkCB&& work_cb, IdleCB&& idle_cb) {
         while (true) {
             // function that receives data, and executes the idle callback
             // if nothing is available.
-            auto value = recv_or_idle(_idle_cb);
+            auto value = recv_or_idle(idle_cb);
             // If no value available,
             if (!value) break;
-            _work_cb(std::move(*value));
+            work_cb(std::move(*value));
         }
     }
 
