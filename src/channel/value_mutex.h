@@ -5,6 +5,7 @@
 #include <concepts>
 #include <mutex>
 #include <shared_mutex>
+#include <type_traits>
 #include <utility>
 
 namespace channel {

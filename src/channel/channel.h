@@ -5,7 +5,9 @@
 #include "value_mutex.h"
 #include "workers.h"
 
+#include <atomic>
 #include <cassert>
+#include <concepts>
 #include <condition_variable>
 #include <mutex>
 #include <optional>
