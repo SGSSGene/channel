@@ -87,6 +87,8 @@ Then `#include <channel/channel.h>` (which also provides `value_mutex` and `work
     Example 6:
     ```
         sender_receiver.close(); // unregisters early (the destructor also does this)
+        // after close(): recv()/try_recv() return std::nullopt,
+        //                send() throws std::logic_error
         ch.join();               // waits until all sender_receivers are closed/destroyed
     ```
 
