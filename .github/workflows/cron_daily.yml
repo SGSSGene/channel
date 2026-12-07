@@ -7,6 +7,14 @@ on:
   schedule:
     - cron: '0 8 * * *'
   workflow_dispatch:
+
+# cpm_update_version pushes a branch and opens a PR,
+# check_tag-open_issue opens an issue on failure
+permissions:
+  contents: write
+  pull-requests: write
+  issues: write
+
 env:
   TZ: Europe/Berlin
 

@@ -8,6 +8,9 @@ on:
       - 'main'
   pull_request:
 
+permissions:
+  contents: read
+
 env:
   TZ: Europe/Berlin
 
@@ -37,13 +40,13 @@ jobs:
           - {os: ubuntu-22.04,   compiler: clang-latest-cpp20-release}
           - {os: macos-15-intel, compiler: gcc-latest-cpp20-release}
           - {os: macos-15-intel, compiler: clang-latest-cpp20-release}
-          - {os: macos-14,       compiler: gcc-latest-cpp20-release}
-          - {os: macos-14,       compiler: clang-latest-cpp20-release}
+          - {os: macos-15,       compiler: gcc-latest-cpp20-release}
+          - {os: macos-15,       compiler: clang-latest-cpp20-release}
           - {os: windows-2022,   compiler: msvc-cpp20-release}
           - {os: windows-2022,   compiler: msvc-cpp20-debug}
           - {os: windows-11-arm, compiler: msvc-cpp20-release}
           - {os: windows-11-arm, compiler: msvc-cpp20-debug}
-          - {os: ubuntu-22.04,   compiler: emscripten-cpp20-release, cmake_flags: "-DCMAKE_EXE_LINKER_FLAGS='-sUSE_PTHREADS=1'", cmake_cxx_flags: "-sUSE_PTHREADS=1"}
+          - {os: ubuntu-22.04,   compiler: emscripten-cpp20-release, cmake_flags: "-DCMAKE_EXE_LINKER_FLAGS='-sUSE_PTHREADS=1'", cmake_cxx_flags: "-sUSE_PTHREADS=1 -sNO_DISABLE_EXCEPTION_CATCHING"}
     steps:
       - name: Standard IV-project testing
         uses: iv-project/IVaction@v13.0
@@ -61,8 +64,8 @@ jobs:
     if: always()
     steps:
       - name: Succeeded
-        if: ${{ !(contains(needs.*.result, 'failure')) }}
+        if: ${{ !(contains(needs.*.result, 'failure') || contains(needs.*.result, 'cancelled')) }}
         run: exit 0
       - name: CI failed
-        if: ${{ contains(needs.*.result, 'failure') }}
+        if: ${{ contains(needs.*.result, 'failure') || contains(needs.*.result, 'cancelled') }}
         run: exit 1
